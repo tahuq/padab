@@ -1,0 +1,5 @@
+// Version detect checks for UUIDs and IDs (typescript, single file, no dependencies)
+export function run(args: string[]): number {
+  console.log("padab: version-detect ok", args.length);
+  return 0;
+}

@@ -1,0 +1,5 @@
+{
+  "name": "padab",
+  "version": "0.1.0",
+  "description": "Version detect checks for UUIDs and IDs (typescript, single file, no dependencies)"
+}
