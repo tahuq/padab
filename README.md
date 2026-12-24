@@ -1,26 +1,30 @@
 # padab
 
-padab validates UUIDs and IDs for version detect and reports problems in a stable, sortable format.
+padab is a TypeScript utility that inspects HTML pages for base href issues and returns a precise exit code.
 
-Version detect checks for UUIDs and IDs (typescript, single file, no dependencies)
+padab - base href for HTML pages, in TypeScript
 
-## Documentation
+## More docs
 
 - [Usage](./USAGE.md)
 - [Design](./DESIGN.md)
 
-## Setup
+## Motivation
+
+It is easy to assume this is solved. It is not: inline event handlers block a strict content security policy, while the lang attribute affects hyphenation and screen reader voice.
+
+## Getting it
 
 ```sh
 npm install github:tahuq/padab
 ```
 
-Zero dependencies; requires Node 20 or newer.
+Single file, standard library only. Works on Node 20 or newer.
 
-## Quick start
+## Running it
 
 ```sh
-npx padab sample.uuid
+npx padab sample.html
 ```
 
 From code:
@@ -28,67 +32,66 @@ From code:
 ```ts
 import { run } from "./index";
 
-process.exitCode = run(["--apply", "sample.uuid"]);
+process.exitCode = run(["--format ndjson", "sample.html"]);
 ```
 
-Returns 0 if nothing was found, 1 if any check failed, 2 if the input could not be read.
+Exit codes: 0 clean, 1 findings, 2 unreadable input.
 
-## Command-line options
+## Flags
 
 | Option | Effect |
 |---|---|
-| `--from-stdin` | take input on standard input |
-| `--apply` | write fixes to a new file |
-| `--stop` | halt after the first failing check |
+| `--format ndjson` | one JSON object per finding |
+| `-` | read from stdin |
+| `--fail-fast` | stop at the first finding |
+| `--write` | save a repaired copy as <input>.fixed |
+| `--silent` | suppress output; rely on the exit code |
 
-## The problem
+## What it catches
 
-The nil UUID (all zeros) often slips through validation. That alone justifies a check. Add the fact that ULIDs use Crockford base32 and sort lexically by time.
+- Heading levels are often skipped, which hurts navigation for screen readers.
+- Relative links resolve against the base element when one is present.
+- Browsers repair broken markup differently than strict parsers.
+- A canonical link only helps when it points to a reachable page.
 
-## Checks
+## Questions
 
-- Some systems store UUIDs with braces or without hyphens.
-- Byte order of UUIDs differs in some Microsoft formats.
-- UUID version 7 is time-ordered, version 4 is random.
-- Uppercase and lowercase hex forms denote the same UUID.
+**Will it modify my HTML pages?**
+No. `--write` creates a separate file and leaves the original alone.
 
-## Common questions
-
-**Large inputs?**
-It reads identifiers incrementally, so memory use stays low.
-
-**Why not a full framework?**
-This is meant to be dropped into a script without adding a dependency tree.
+**Is the ordering deterministic?**
+Findings are ordered by position, then by rule name.
 
 
-## Reporting issues
+## Known gaps
 
-Open an issue with the smallest identifier that shows the problem.
+Malformed pages are flagged, not repaired.
 
-## Reference
+## Helping out
 
-The nil UUID (all zeros) often slips through validation. ULIDs use Crockford base32 and sort lexically by time. Some systems store UUIDs with braces or without hyphens. Byte order of UUIDs differs in some Microsoft formats. UUID version 7 is time-ordered, version 4 is random. Uppercase and lowercase hex forms denote the same UUID.
+Patches with a fixture are easy to merge.
 
-## Example run
+## Notes on HTML pages
+
+Inline event handlers block a strict content security policy. The lang attribute affects hyphenation and screen reader voice. Heading levels are often skipped, which hurts navigation for screen readers. Relative links resolve against the base element when one is present. Browsers repair broken markup differently than strict parsers. A canonical link only helps when it points to a reachable page.
+
+## Sample output
 
 ```
-[FIXABLE] padab identifier=1 the nil UUID (all zeros) often slips through validation
-[FIXABLE] padab identifier=2 ULIDs use Crockford base32 and sort lexically by time
-[WARN] padab identifier=3 some systems store UUIDs with braces or without hyphens
-[OK] padab identifier=4 byte order of UUIDs differs in some Microsoft formats
-[FIXABLE] padab identifier=5 UUID version 7 is time-ordered, version 4 is random
-[OK] padab identifier=6 uppercase and lowercase hex forms denote the same UUID
-[OK] padab identifier=7 the nil UUID (all zeros) often slips through validation
+padab [note] page #1: inline event handlers block a strict content security policy
+padab [pass] page #2: the lang attribute affects hyphenation and screen reader voi
+padab [pass] page #3: heading levels are often skipped, which hurts navigation for
+padab [note] page #4: relative links resolve against the base element when one is 
 ```
 
-## How it is tested
+## Tests
 
-Tests run every check against small inputs and compare the result with a golden file. Regressions get a new golden file.
+Each rule has a fixture under tests/ and an expected report; the runner diffs them exactly. A fixed bug gets a new fixture.
 
-## Principles
+## Choices made
 
-Unclear input is flagged rather than interpreted. Stable ordering of results. Fails closed; options open it up.
+Strict by default, with flags to loosen. Flags only, no config file. Ambiguity is reported, never guessed.
 
-## Releases
+## History
 
-- No release yet.
+- main: work in progress.
